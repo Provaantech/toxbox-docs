@@ -1,0 +1,1469 @@
+openapi: 3.0.3
+info:
+  title: ToxBoxBE API
+  description: |
+    Comprehensive API documentation for ToxBoxBE - A voice AI platform for automated calling, 
+    campaign management, and agent creation. This API supports multi-role authentication 
+    (Owner, Vendor, SubOwner, Participant) and provides endpoints for voice cloning, 
+    campaign management, agent creation, and communication services.
+  version: 1.0.0
+  contact:
+    name: ToxBoxBE Support
+    url: https://github.com/Provaantech/ToxBoxBE
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+
+servers:
+  - url: https://dev.toxboxai.com/api
+    description: Development server
+  - url: https://prod.toxboxai.com/api
+    description: Production server
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ===========================================
+  # AUTHENTICATION & USER MANAGEMENT
+  # ===========================================
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user with email and password for all roles
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+                password:
+                  type: string
+                  example: "password123"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Bad request - missing credentials
+        '404':
+          description: Invalid credentials
+        '401':
+          description: User not approved
+
+  /auth/register/vendor:
+    post:
+      tags:
+        - Authentication
+      summary: Register vendor
+      description: Register a new vendor (Owner/SubOwner only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorRegistration'
+      responses:
+        '201':
+          description: Vendor registered successfully
+        '400':
+          description: Bad request
+        '403':
+          description: Forbidden - insufficient permissions
+
+  /auth/register/participant:
+    post:
+      tags:
+        - Authentication
+      summary: Register participant
+      description: Register a new participant (Vendor only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantRegistration'
+      responses:
+        '201':
+          description: Participant registered successfully
+        '400':
+          description: Bad request
+        '403':
+          description: Forbidden - insufficient permissions
+
+  /auth/forgot-password:
+    post:
+      tags:
+        - Authentication
+      summary: Forgot password
+      description: Send OTP for password reset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: OTP sent successfully
+        '404':
+          description: Email not found
+
+  /auth/verify-otp:
+    post:
+      tags:
+        - Authentication
+      summary: Verify OTP
+      description: Verify OTP for password reset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - otp
+              properties:
+                email:
+                  type: string
+                  format: email
+                otp:
+                  type: string
+      responses:
+        '200':
+          description: OTP verified successfully
+        '400':
+          description: Invalid OTP
+
+  /auth/reset-password/{token}:
+    post:
+      tags:
+        - Authentication
+      summary: Reset password
+      description: Reset password using token
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - newPassword
+              properties:
+                newPassword:
+                  type: string
+      responses:
+        '200':
+          description: Password reset successfully
+        '400':
+          description: Invalid token or password
+
+  # ===========================================
+  # CAMPAIGN MANAGEMENT
+  # ===========================================
+  /campaign/createcampaign:
+    post:
+      tags:
+        - Campaign Management
+      summary: Create campaign
+      description: Create a new campaign with Excel file upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - campaignname
+                - type
+                - startDate
+                - endDate
+                - targetSegment
+                - budget
+                - developerId
+                - projectId
+              properties:
+                campaignname:
+                  type: string
+                type:
+                  type: string
+                startDate:
+                  type: string
+                  format: date
+                endDate:
+                  type: string
+                  format: date
+                targetSegment:
+                  type: string
+                budget:
+                  type: number
+                developerId:
+                  type: string
+                projectId:
+                  type: string
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: Campaign created successfully
+        '400':
+          description: Bad request
+        '403':
+          description: Forbidden
+
+  /campaign/assigncampaign:
+    post:
+      tags:
+        - Campaign Management
+      summary: Assign campaign
+      description: Assign campaign to participants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - campaignId
+                - participantIds
+              properties:
+                campaignId:
+                  type: string
+                participantIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Campaign assigned successfully
+        '400':
+          description: Bad request
+
+  /campaign/getallcampaign:
+    get:
+      tags:
+        - Campaign Management
+      summary: Get all campaigns
+      description: Retrieve all campaigns for vendor
+      responses:
+        '200':
+          description: Campaigns retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Campaign'
+
+  /campaign/getsinglecampaign/{id}:
+    get:
+      tags:
+        - Campaign Management
+      summary: Get single campaign
+      description: Retrieve campaign by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Campaign retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+
+  /campaign/assign-agent:
+    post:
+      tags:
+        - Campaign Management
+      summary: Assign agent to campaign
+      description: Assign an agent to a campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - campaignId
+                - agentId
+              properties:
+                campaignId:
+                  type: string
+                agentId:
+                  type: string
+      responses:
+        '200':
+          description: Agent assigned successfully
+
+  /campaign/assigncredit:
+    post:
+      tags:
+        - Campaign Management
+      summary: Assign credit to campaign
+      description: Assign credit balance to campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - campaignId
+                - amount
+              properties:
+                campaignId:
+                  type: string
+                amount:
+                  type: number
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Credit assigned successfully
+
+  /campaign/update-status/{campaignId}:
+    patch:
+      tags:
+        - Campaign Management
+      summary: Update campaign status
+      description: Update campaign status
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                campaignStatus:
+                  type: string
+                  enum: ['not started yet', 'ongoing', 'ended', 'expire']
+                campaignCurrentStatus:
+                  type: string
+                  enum: ['enabled', 'disabled']
+      responses:
+        '200':
+          description: Status updated successfully
+
+  # ===========================================
+  # AGENT MANAGEMENT
+  # ===========================================
+  /agent-creation/create:
+    post:
+      tags:
+        - Agent Management
+      summary: Create agent
+      description: Create a new AI agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentCreation'
+      responses:
+        '201':
+          description: Agent created successfully
+        '400':
+          description: Bad request
+
+  /agent-creation/all:
+    get:
+      tags:
+        - Agent Management
+      summary: Get all agents
+      description: Retrieve all agents for participant
+      responses:
+        '200':
+          description: Agents retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Agent'
+
+  /agent-creation/by-id/{id}:
+    get:
+      tags:
+        - Agent Management
+      summary: Get agent by ID
+      description: Retrieve agent by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Agent retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agent'
+
+  /agent-creation/update/{id}:
+    put:
+      tags:
+        - Agent Management
+      summary: Update agent
+      description: Update agent by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentUpdate'
+      responses:
+        '200':
+          description: Agent updated successfully
+
+  /agent-creation/delete/{id}:
+    delete:
+      tags:
+        - Agent Management
+      summary: Delete agent
+      description: Delete agent by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Agent deleted successfully
+
+  # ===========================================
+  # VOICE & AUDIO MANAGEMENT
+  # ===========================================
+  /voice/create-voice:
+    post:
+      tags:
+        - Voice & Audio
+      summary: Create voice
+      description: Create a new voice entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Voice'
+      responses:
+        '201':
+          description: Voice created successfully
+
+  /voice/get-all-voices:
+    get:
+      tags:
+        - Voice & Audio
+      summary: Get all voices
+      description: Retrieve all voices for dropdown
+      responses:
+        '200':
+          description: Voices retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Voice'
+
+  /voice/stream/{id}:
+    get:
+      tags:
+        - Voice & Audio
+      summary: Stream voice preview
+      description: Stream voice preview by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Voice stream started
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+
+  /voice-clone/clone-voice:
+    post:
+      tags:
+        - Voice & Audio
+      summary: Clone voice
+      description: Clone voice from audio file
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Voice cloned successfully
+        '400':
+          description: Bad request
+
+  # ===========================================
+  # COMMUNICATION SERVICES
+  # ===========================================
+  /call-plivo/make-call:
+    post:
+      tags:
+        - Communication
+      summary: Make Plivo call
+      description: Initiate a call using Plivo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - to
+                - from
+                - agentId
+              properties:
+                to:
+                  type: string
+                from:
+                  type: string
+                agentId:
+                  type: string
+      responses:
+        '200':
+          description: Call initiated successfully
+
+  /call-plivo/connect:
+    post:
+      tags:
+        - Communication
+      summary: Connect call
+      description: Connect incoming call
+      security: []
+      responses:
+        '200':
+          description: Call connected
+
+  /call-plivo/transfer-connect:
+    post:
+      tags:
+        - Communication
+      summary: Transfer call
+      description: Transfer call to another agent
+      security: []
+      responses:
+        '200':
+          description: Call transferred
+
+  /twilio/numbers:
+    get:
+      tags:
+        - Communication
+      summary: Get Twilio numbers
+      description: Retrieve available Twilio numbers
+      security: []
+      responses:
+        '200':
+          description: Numbers retrieved successfully
+
+  /twilio/buy:
+    post:
+      tags:
+        - Communication
+      summary: Buy Twilio number
+      description: Purchase a Twilio number
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - phoneNumber
+              properties:
+                phoneNumber:
+                  type: string
+      responses:
+        '200':
+          description: Number purchased successfully
+
+  # ===========================================
+  # KNOWLEDGE BASE MANAGEMENT
+  # ===========================================
+  /knowledge-base/create-knowldgeBase:
+    post:
+      tags:
+        - Knowledge Base
+      summary: Create knowledge base
+      description: Create a new knowledge base entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeBase'
+      responses:
+        '201':
+          description: Knowledge base created successfully
+
+  /knowledge-base/get-all-knowldgeBase:
+    get:
+      tags:
+        - Knowledge Base
+      summary: Get all knowledge bases
+      description: Retrieve all knowledge bases
+      responses:
+        '200':
+          description: Knowledge bases retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KnowledgeBase'
+
+  /knowledge-base/get-knowldgeBase-by-id/{id}:
+    get:
+      tags:
+        - Knowledge Base
+      summary: Get knowledge base by ID
+      description: Retrieve knowledge base by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Knowledge base retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeBase'
+
+  /knowledge-base/update-knowldgeBase/{id}:
+    put:
+      tags:
+        - Knowledge Base
+      summary: Update knowledge base
+      description: Update knowledge base by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeBaseUpdate'
+      responses:
+        '200':
+          description: Knowledge base updated successfully
+
+  /knowledge-base/delete-knowldgeBase/{id}:
+    delete:
+      tags:
+        - Knowledge Base
+      summary: Delete knowledge base
+      description: Delete knowledge base by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Knowledge base deleted successfully
+
+  # ===========================================
+  # PROJECT MANAGEMENT
+  # ===========================================
+  /project/createProject:
+    post:
+      tags:
+        - Project Management
+      summary: Create project
+      description: Create a new project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Project'
+      responses:
+        '201':
+          description: Project created successfully
+
+  /project/getproject:
+    get:
+      tags:
+        - Project Management
+      summary: Get projects
+      description: Retrieve all projects
+      responses:
+        '200':
+          description: Projects retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+
+  /project/update/{id}:
+    put:
+      tags:
+        - Project Management
+      summary: Update project
+      description: Update project by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectUpdate'
+      responses:
+        '200':
+          description: Project updated successfully
+
+  /project/delete/{id}:
+    delete:
+      tags:
+        - Project Management
+      summary: Delete project
+      description: Delete project by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project deleted successfully
+
+  # ===========================================
+  # CONTACT & DATA MANAGEMENT
+  # ===========================================
+  /contactdata/createContactData:
+    post:
+      tags:
+        - Contact & Data
+      summary: Create contact data
+      description: Create new contact data entry
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactData'
+      responses:
+        '201':
+          description: Contact data created successfully
+
+  /demo/demo:
+    post:
+      tags:
+        - Contact & Data
+      summary: Create demo form
+      description: Submit demo form data
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoForm'
+      responses:
+        '201':
+          description: Demo form submitted successfully
+    get:
+      tags:
+        - Contact & Data
+      summary: Get all demo forms
+      description: Retrieve all demo form submissions
+      security: []
+      responses:
+        '200':
+          description: Demo forms retrieved successfully
+
+  # ===========================================
+  # DASHBOARD & ANALYTICS
+  # ===========================================
+  /dashboard/data:
+    get:
+      tags:
+        - Dashboard & Analytics
+      summary: Get dashboard data
+      description: Retrieve dynamic dashboard data
+      responses:
+        '200':
+          description: Dashboard data retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardData'
+
+  # ===========================================
+  # DEVELOPER TOOLS
+  # ===========================================
+  /developer/createdeveloper:
+    post:
+      tags:
+        - Developer Tools
+      summary: Create developer
+      description: Create a new developer account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Developer'
+      responses:
+        '201':
+          description: Developer created successfully
+
+  /developer/getalldevelopers:
+    get:
+      tags:
+        - Developer Tools
+      summary: Get all developers
+      description: Retrieve all developers
+      responses:
+        '200':
+          description: Developers retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Developer'
+
+  /developer/getdeveloper/{id}:
+    get:
+      tags:
+        - Developer Tools
+      summary: Get developer with projects
+      description: Retrieve developer with associated projects
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Developer retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeveloperWithProjects'
+
+  # ===========================================
+  # CHATBOT & VOICE INTERACTIONS
+  # ===========================================
+  /start-voice:
+    post:
+      tags:
+        - Chatbot & Voice
+      summary: Start voice interaction
+      description: Start a voice-based chatbot interaction
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                agentId:
+                  type: string
+      responses:
+        '200':
+          description: Voice interaction started
+
+  /end-voice:
+    post:
+      tags:
+        - Chatbot & Voice
+      summary: End voice interaction
+      description: End a voice-based chatbot interaction
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+      responses:
+        '200':
+          description: Voice interaction ended
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: ['Owner', 'Vendor', 'SubOwner', 'Participant']
+        approved:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    VendorRegistration:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - companyName
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        companyName:
+          type: string
+        phoneNumber:
+          type: string
+
+    ParticipantRegistration:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        phoneNumber:
+          type: string
+
+    Campaign:
+      type: object
+      properties:
+        id:
+          type: string
+        campaignname:
+          type: string
+        type:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        targetSegment:
+          type: string
+        leadGenerated:
+          type: number
+        budget:
+          type: number
+        spend:
+          type: number
+        roi:
+          type: number
+        developerId:
+          type: string
+        projectId:
+          type: string
+        dataCount:
+          type: number
+        vendorId:
+          type: string
+        assignedAgent:
+          type: string
+        createdBy:
+          type: string
+        assignedParticipants:
+          type: array
+          items:
+            type: string
+        creditBalance:
+          type: number
+        campaignStatus:
+          type: string
+          enum: ['not started yet', 'ongoing', 'ended', 'expire']
+        campaignCurrentStatus:
+          type: string
+          enum: ['enabled', 'disabled']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AgentCreation:
+      type: object
+      required:
+        - avatarName
+        - voice
+        - systemPrompt
+        - agentId
+        - type
+        - createdBy
+      properties:
+        avatarName:
+          type: string
+        language:
+          type: string
+        gender:
+          type: string
+        voice:
+          type: object
+          required:
+            - voiceId
+            - name
+            - displayName
+          properties:
+            voiceId:
+              type: string
+            name:
+              type: string
+            displayName:
+              type: string
+            previewUrl:
+              type: string
+        phoneNumber:
+          type: string
+        model:
+          type: string
+        scriptId:
+          type: string
+        templateId:
+          type: string
+        systemPrompt:
+          type: object
+          required:
+            - promptName
+            - promptDescription
+            - createdBy
+          properties:
+            promptName:
+              type: string
+            promptDescription:
+              type: string
+            createdBy:
+              type: string
+        temperature:
+          type: number
+          default: 5
+        firstSpeaking:
+          type: boolean
+          default: false
+        firstSpeakerSettings:
+          type: object
+        welcomeMessage:
+          type: string
+        maxDuration:
+          type: string
+        timeExceedMessage:
+          type: string
+        transcript:
+          type: boolean
+          default: false
+        callRecording:
+          type: boolean
+          default: false
+        agentId:
+          type: string
+        type:
+          type: string
+          enum: ['inbound', 'outbound']
+        createdBy:
+          type: string
+        corpusId:
+          type: string
+
+    Agent:
+      allOf:
+        - $ref: '#/components/schemas/AgentCreation'
+        - type: object
+          properties:
+            id:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    AgentUpdate:
+      type: object
+      properties:
+        avatarName:
+          type: string
+        language:
+          type: string
+        gender:
+          type: string
+        voice:
+          type: object
+        phoneNumber:
+          type: string
+        model:
+          type: string
+        systemPrompt:
+          type: object
+        temperature:
+          type: number
+        firstSpeaking:
+          type: boolean
+        welcomeMessage:
+          type: string
+        maxDuration:
+          type: string
+        timeExceedMessage:
+          type: string
+        transcript:
+          type: boolean
+        callRecording:
+          type: boolean
+
+    Voice:
+      type: object
+      required:
+        - voiceId
+        - name
+        - previewUrl
+        - displayName
+      properties:
+        id:
+          type: string
+        voiceId:
+          type: string
+        name:
+          type: string
+        previewUrl:
+          type: string
+        gender:
+          type: string
+        displayName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    KnowledgeBase:
+      type: object
+      required:
+        - title
+        - extractedText
+        - type
+        - createdBy
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        extractedText:
+          type: string
+        type:
+          type: string
+          enum: ['inbound', 'outbound']
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    KnowledgeBaseUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        extractedText:
+          type: string
+        type:
+          type: string
+          enum: ['inbound', 'outbound']
+
+    Project:
+      type: object
+      required:
+        - name
+        - description
+        - vendorId
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        vendorId:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProjectUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+
+    ContactData:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        company:
+          type: string
+        message:
+          type: string
+
+    DemoForm:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        company:
+          type: string
+        message:
+          type: string
+        interestedIn:
+          type: string
+
+    DashboardData:
+      type: object
+      properties:
+        totalCampaigns:
+          type: number
+        activeCampaigns:
+          type: number
+        totalAgents:
+          type: number
+        totalCalls:
+          type: number
+        revenue:
+          type: number
+        charts:
+          type: object
+
+    Developer:
+      type: object
+      required:
+        - name
+        - email
+        - vendorId
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        vendorId:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+        experience:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    DeveloperWithProjects:
+      allOf:
+        - $ref: '#/components/schemas/Developer'
+        - type: object
+          properties:
+            projects:
+              type: array
+              items:
+                $ref: '#/components/schemas/Project'
+
+    DeveloperUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        skills:
+          type: array
+          items:
+            type: string
+        experience:
+          type: number
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+        error:
+          type: string
+        statusCode:
+          type: number
+
+tags:
+  - name: Authentication
+    description: User authentication and registration endpoints
+  - name: Campaign Management
+    description: Campaign creation, assignment, and management
+  - name: Agent Management
+    description: AI agent creation and configuration
+  - name: Voice & Audio
+    description: Voice cloning and audio management
+  - name: Communication
+    description: Calling services (Plivo, Twilio) and WebSocket connections
+  - name: Knowledge Base
+    description: Document and knowledge base management
+  - name: Project Management
+    description: Project creation and management
+  - name: Contact & Data
+    description: Contact data and form submissions
+  - name: Dashboard & Analytics
+    description: Dashboard data and analytics
+  - name: Developer Tools
+    description: Developer account management
+  - name: Chatbot & Voice
+    description: Voice chatbot interactions
