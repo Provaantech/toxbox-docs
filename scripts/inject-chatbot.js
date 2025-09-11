@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, writeFileSync, statSync } from 'fs';
 import { join } from 'path';
 
-const distDir = './toxbox-docs/dist';
+const distDir = '/home/vishal/toxbox-docs/dist';
 
 function walk(dir) {
   const entries = readdirSync(dir);
