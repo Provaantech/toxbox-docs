@@ -1,0 +1,145 @@
+/* Floating Chatbot Styles */
+.tb-chatbot-button {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #000000;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+  cursor: pointer;
+  z-index: 9999;
+}
+
+.tb-chatbot-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 88px;
+  width: 360px;
+  max-height: 70vh;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #000000;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
+  z-index: 9999;
+}
+
+.tb-chatbot-header {
+  padding: 12px 16px;
+  background: #f5f5f5;
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.tb-chatbot-body {
+  padding: 12px;
+  overflow-y: auto;
+  min-height: 450px;
+  flex: 1;
+  background: #ffffff;
+}
+
+.tb-msg { margin-bottom: 10px; display: flex; gap: 8px; }
+.tb-msg-user { justify-content: flex-end; }
+.tb-bubble { max-width: 80%; padding: 8px 10px; border-radius: 10px; }
+.tb-bubble-user { background: #000000; color: #ffffff; border-bottom-right-radius: 2px; }
+.tb-bubble-bot { background: #f5f5f5; color: #000000; border: 1px solid #e0e0e0; border-bottom-left-radius: 2px; }
+
+.tb-chatbot-input {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+
+.tb-chatbot-input input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  outline: none;
+  background: #ffffff;
+  color: #000000;
+}
+
+.tb-chatbot-input button {
+  padding: 10px 14px;
+  background: #000000;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tb-kb-suggestion {
+  font-size: 8px;
+  color: #cccccc;
+}
+
+/* Dark mode overrides: auto-detect via prefers-color-scheme and common theme classes */
+@media (prefers-color-scheme: white) {
+  .tb-chatbot-button { background: #ffffff; color: #000000; }
+  .tb-chatbot-panel { background: #000000; color: #ffffff; }
+  .tb-chatbot-header { background: #111111; color: #ffffff; }
+  .tb-chatbot-body { background: #000000; }
+  .tb-bubble-user { background: #ffffff; color: #000000; }
+  .tb-bubble-bot { background: #1a1a1a; color: #ffffff; border-color: #333333; }
+  .tb-chatbot-input { background: #000000; border-top-color: #333333; }
+  .tb-chatbot-input input { background: #0b0b0b; color: #ffffff; border-color: #333333; }
+  .tb-chatbot-input button { background: #ffffff; color: #000000; }
+  .tb-kb-suggestion { color: #9ca3af; }
+}
+
+html.dark .tb-chatbot-button,
+body.dark .tb-chatbot-button,
+[data-theme="dark"] .tb-chatbot-button { background: #ffffff; color: #000000; }
+
+html.dark .tb-chatbot-panel,
+body.dark .tb-chatbot-panel,
+[data-theme="dark"] .tb-chatbot-panel { background: #000000; color: #ffffff; }
+
+html.dark .tb-chatbot-header,
+body.dark .tb-chatbot-header,
+[data-theme="dark"] .tb-chatbot-header { background: #111111; color: #ffffff; }
+
+html.dark .tb-chatbot-body,
+body.dark .tb-chatbot-body,
+[data-theme="dark"] .tb-chatbot-body { background: #000000; }
+
+html.dark .tb-bubble-user,
+body.dark .tb-bubble-user,
+[data-theme="dark"] .tb-bubble-user { background: #ffffff; color: #000000; }
+
+html.dark .tb-bubble-bot,
+body.dark .tb-bubble-bot,
+[data-theme="dark"] .tb-bubble-bot { background: #1a1a1a; color: #ffffff; border-color: #333333; }
+
+html.dark .tb-chatbot-input,
+body.dark .tb-chatbot-input,
+[data-theme="dark"] .tb-chatbot-input { background: #000000; border-top-color: #333333; }
+
+html.dark .tb-chatbot-input input,
+body.dark .tb-chatbot-input input,
+[data-theme="dark"] .tb-chatbot-input input { background: #0b0b0b; color: #ffffff; border-color: #333333; }
+
+html.dark .tb-chatbot-input button,
+body.dark .tb-chatbot-input button,
+[data-theme="dark"] .tb-chatbot-input button { background: #ffffff; color: #000000; }
+
+html.dark .tb-kb-suggestion,
+body.dark .tb-kb-suggestion,
+[data-theme="dark"] .tb-kb-suggestion { color: #9ca3af; }
+
